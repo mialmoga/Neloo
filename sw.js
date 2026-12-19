@@ -1,4 +1,4 @@
-const C = 'finanzas-v1';
+const C = 'finanzas-v1.01';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
