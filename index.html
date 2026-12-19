@@ -189,6 +189,10 @@ dialog{max-height:calc(100vh - 28px);overflow:auto}
 <dialog id="dMov"><form id="fMov" autocomplete="off">
   <h3 id="dMovT">Movimiento</h3>
   <div class="f"><label>Concepto</label><select id="mConcept" required></select></div>
+  <div class="f" id="mDirF" hidden><label>Movimiento</label><select id="mDir">
+    <option value="in">Depósito (aparto dinero)</option>
+    <option value="out">Retiro (regreso dinero al disponible)</option></select></div>
+  <div class="f" id="mFromF" hidden><label>Pagar desde</label><select id="mFrom"></select></div>
   <div class="f"><label>Monto</label><input id="mAmount" type="number" inputmode="decimal" step="0.01" min="0" required></div>
   <div class="f"><label>Fecha</label><input id="mDate" type="date" required></div>
   <div class="f"><label>Nota (opcional)</label><input id="mNote" maxlength="120"></div>
@@ -242,6 +246,7 @@ dialog{max-height:calc(100vh - 28px);overflow:auto}
   <div id="dfLogF">
     <div class="f"><label>En la tabla</label><select id="dfTable"></select></div>
     <div class="f"><label>Con el concepto</label><select id="dfConcept"></select></div>
+    <div class="f"><label>Pagar desde</label><select id="dfFrom"></select></div>
   </div>
   <div class="acts"><button type="button" class="btn" data-close>Cancelar</button><button class="btn primary">Guardar</button></div>
 </form></dialog>
@@ -266,6 +271,19 @@ dialog{max-height:calc(100vh - 28px);overflow:auto}
   <h3>Patrimonio neto</h3>
   <div id="wBody"></div>
   <div class="acts"><button class="btn primary" data-close>Cerrar</button></div>
+</dialog>
+
+<dialog id="dBolsas">
+  <h3>Ahorro y apartados</h3>
+  <p style="color:var(--muted);font-size:13px;margin:0 0 10px;line-height:1.5">Saldo de cada bolsa en «<span id="bolT"></span>». Un gasto puede pagarse desde una bolsa; un retiro regresa dinero a tu disponible.</p>
+  <div id="bolList"></div>
+  <div class="acts"><button class="btn primary" data-close>Cerrar</button></div>
+</dialog>
+
+<dialog id="dSrc">
+  <p id="srcMsg" style="margin:0;line-height:1.5"></p>
+  <div id="srcOpts" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"></div>
+  <div class="acts"><button type="button" class="btn" id="srcNo">Cancelar</button></div>
 </dialog>
 
 <dialog id="dAsk">
@@ -384,25 +402,35 @@ function render(){
   const rows=t.rows.filter(r=>ui.month==='all'||r.date.startsWith(ui.month)).sort((a,b)=>b.date.localeCompare(a.date)||b.t-a.t);
   const tot={ingreso:0,gasto:0,ahorro:0,apartado:0};
   rows.forEach(r=>{const c=con(r.concept);if(c)tot[c.kind]+=r.amount});
-  /* Disponible = saldo inicial + todo lo acumulado hasta el cierre del mes elegido */
-  const cum={ingreso:0,gasto:0,ahorro:0,apartado:0};
-  t.rows.filter(r=>ui.month==='all'||r.date.slice(0,7)<=ui.month).forEach(r=>{const c=con(r.concept);if(c)cum[c.kind]+=r.amount});
-  const disp=(t.opening||0)+cum.ingreso-cum.gasto-cum.ahorro-cum.apartado;
-  const pendSum=pendingFor(t).reduce((a,p)=>a+p.x.amount,0);
+  /* Disponible = saldo inicial + lo acumulado hasta el cierre del mes elegido.
+     Un gasto pagado desde una bolsa no lo reduce; un retiro de bolsa lo aumenta. */
+  const upto=ui.month==='all'?null:ui.month;
+  let disp=t.opening||0;
+  t.rows.forEach(r=>{
+    if(upto&&r.date.slice(0,7)>upto)return;
+    const c=con(r.concept);if(!c)return;
+    if(c.kind==='ingreso')disp+=r.amount;
+    else if(c.kind==='gasto'){if(!fromOk(r))disp-=r.amount}
+    else disp+=r.out?r.amount:-r.amount;
+  });
+  const sal={ahorro:kindBal(t,'ahorro',upto),apartado:kindBal(t,'apartado',upto)};
+  const pendSum=pendingFor(t).filter(p=>!isBolsa(con(p.d.from))).reduce((a,p)=>a+p.x.amount,0);
   const dLabel=ui.month==='all'?'Disponible':'Disponible al cierre de '+MONTHS[+ui.month.slice(5)-1]+' '+ui.month.slice(0,4);
   renderComp(t);
   $('#summary').innerHTML=
     `<div class="card glass big"><small>${dLabel}</small><b style="color:${disp<0?'var(--neg)':'inherit'}">${money(disp)}</b>`+
     (ui.month==='all'&&pendSum>0?`<small style="margin:2px 0 0;color:${disp-pendSum<0?'var(--neg)':'var(--muted)'}">Libre tras compromisos: ${money(disp-pendSum)}</small>`:'')+`</div>`+
     [['Ingresos','ingreso','var(--pos)'],['Gastos','gasto','var(--neg)'],['Ahorrado','ahorro','var(--neu)'],['Apartado','apartado','var(--neu)']]
-    .map(([l,k,c])=>`<div class="card glass"><small>${l}</small><b style="color:${c}">${money(tot[k])}</b></div>`).join('');
+    .map(([l,k,c])=>{const bol=k==='ahorro'||k==='apartado';
+      return`<div class="card glass"${bol?' data-bolsas style="cursor:pointer"':''}><small>${l}${bol?' · saldo ▸':''}</small><b style="color:${bol&&sal[k]<0?'var(--neg)':c}">${money(bol?sal[k]:tot[k])}</b></div>`}).join('');
   $('#list').innerHTML=rows.length?rows.map(r=>{
     const c=con(r.concept)||{name:'(concepto eliminado)',kind:'gasto',color:'#888'};
-    const sign=c.kind==='ingreso'?'+':'−';
+    const bol=isBolsa(c),sign=c.kind==='ingreso'||(bol&&r.out)?'+':'−';
+    const extra=c.kind==='gasto'&&fromOk(r)?` · desde ${esc(con(r.from).name)}`:(bol&&r.out?' · retiro':'');
     const col=c.kind==='ingreso'?'var(--pos)':c.kind==='gasto'?'var(--neg)':'var(--neu)';
     const [y,m,d]=r.date.split('-');
     return`<button class="row glass" data-row="${r.id}"><span class="dot" style="background:${esc(c.color)}"></span>
-      <span class="mid"><div>${esc(c.name)}</div><small>${d}/${m}/${y}${r.note?' · '+esc(r.note):''}</small></span>
+      <span class="mid"><div>${esc(c.name)}</div><small>${d}/${m}/${y}${extra}${r.note?' · '+esc(r.note):''}</small></span>
       <span class="amt" style="color:${col}">${sign}${money(r.amount)}</span></button>`}).join('')
     :`<div class="empty glass">Sin movimientos todavía.<br>Toca <b>+</b> para agregar el primero.</div>`;
 }
@@ -410,7 +438,7 @@ function commit(){save();render()}
 
 /* ---------- Movimientos ---------- */
 let editRow=null;
-function openMov(id){
+function openMov(id,preset){
   if(cur().opening==null){openOpening();return}
   const t=cur();editRow=id?t.rows.find(r=>r.id===id):null;
   $('#dMovT').textContent=editRow?'Editar movimiento':'Nuevo movimiento';
@@ -420,13 +448,29 @@ function openMov(id){
   $('#mDate').value=editRow?editRow.date:today();
   $('#mNote').value=editRow?editRow.note:'';
   $('#mDel').style.display=editRow?'':'none';
+  $('#mDir').value=editRow&&editRow.out?'out':'in';
+  if(preset){$('#mConcept').value=preset.concept;$('#mDir').value=preset.dir}
+  fillFrom(t);syncMov();
   $('#dMov').showModal();
 }
-$('#fMov').addEventListener('submit',e=>{
+$('#fMov').addEventListener('submit',async e=>{
   e.preventDefault();
-  const v={concept:$('#mConcept').value,amount:Math.abs(parseFloat($('#mAmount').value)||0),date:$('#mDate').value,note:$('#mNote').value.trim()};
-  if(!v.concept||!v.amount||!v.date)return;
-  if(editRow)Object.assign(editRow,v);else cur().rows.push({id:uid(),t:Date.now(),...v});
+  const t=cur(),c=con($('#mConcept').value);
+  const v={concept:$('#mConcept').value,amount:r2(Math.abs(parseFloat($('#mAmount').value)||0)),date:$('#mDate').value,note:$('#mNote').value.trim()};
+  if(!c||!v.amount||!v.date)return;
+  let parts=[{from:undefined,amount:v.amount}],out;
+  if(isBolsa(c)&&$('#mDir').value==='out'){
+    const bal=bolsaBal(t,c.id,editRow);
+    if(v.amount>bal+0.004){askAlert(`«${c.name}» solo tiene ${money(Math.max(0,bal))}. No puedes retirar más de lo que hay.`);return}
+    out=true;
+  }else if(c.kind==='gasto'&&isBolsa(con($('#mFrom').value))){
+    parts=await splitSource(t,v.amount,$('#mFrom').value,editRow);
+    if(!parts)return;
+  }
+  const mk=(p,k)=>clean({...v,amount:p.amount,from:p.from,out,note:v.note+(parts.length>1?`${v.note?' ':''}(parte ${k+1}/${parts.length})`:'')});
+  if(editRow){delete editRow.from;delete editRow.out;Object.assign(editRow,mk(parts[0],0))}
+  else t.rows.push({id:uid(),t:Date.now(),...mk(parts[0],0)});
+  parts.slice(1).forEach((p,k)=>t.rows.push({id:uid(),t:Date.now(),...mk(p,k+1)}));
   $('#dMov').close();commit();
 });
 $('#mDel').onclick=async()=>{if(editRow&&await askConfirm('¿Eliminar este movimiento?')){const t=cur();t.rows=t.rows.filter(r=>r!==editRow);$('#dMov').close();commit()}};
@@ -464,7 +508,7 @@ $('#clist').addEventListener('change',e=>{
 });
 $('#clist').addEventListener('click',e=>{
   const id=e.target.dataset.del;if(!id)return;
-  if(S.tables.some(t=>t.rows.some(r=>r.concept===id))||S.debts.some(d=>d.conceptId===id)){askAlert('Este concepto tiene movimientos. Cámbialos de concepto o elimínalos primero.');return}
+  if(S.tables.some(t=>t.rows.some(r=>r.concept===id||r.from===id))||S.debts.some(d=>d.conceptId===id||d.from===id)){askAlert('Este concepto tiene movimientos. Cámbialos de concepto o elimínalos primero.');return}
   S.concepts=S.concepts.filter(c=>c.id!==id);save();renderCon();
 });
 $('#cAdd').onclick=()=>{S.concepts.push({id:uid(),name:'Nuevo concepto',kind:'gasto',color:'#9aa1ab'});save();renderCon();
@@ -623,16 +667,25 @@ async function togglePay(id,i){
   const d=S.debts.find(x=>x.id===id),all=items(d),it=all.find(x=>x.i===i);if(!it)return;
   d.rows=d.rows||{};
   if(d.paid[i]){
-    if(!await askConfirm('¿Deshacer este pago?'+(d.rows[i]?' También se quitará el gasto registrado.':''),'Deshacer'))return;
-    if(d.rows[i])S.tables.forEach(t=>t.rows=t.rows.filter(r=>r.id!==d.rows[i]));
+    const ids=rowIds(d.rows[i]);
+    if(!await askConfirm('¿Deshacer este pago?'+(ids.length?' También se quitará el gasto registrado.':''),'Deshacer'))return;
+    if(ids.length)S.tables.forEach(t=>t.rows=t.rows.filter(r=>!ids.includes(r.id)));
     delete d.paid[i];delete d.rows[i];
   }else{
+    const t=dTable(d),logged=d.log&&con(d.conceptId);
+    let parts=null;
+    if(logged){
+      parts=isBolsa(con(d.from))?await splitSource(t,it.amount,d.from):[{from:undefined,amount:it.amount}];
+      if(!parts||d.paid[i])return;
+    }
     d.paid[i]=today();
-    if(d.log&&con(d.conceptId)){
-      const t=dTable(d);
-      const row={id:uid(),t:Date.now(),concept:d.conceptId,amount:it.amount,date:today(),
-        note:`Pago ${d.name}`+(d.kind==='loan'?` ${i+1}/${all.length}`:'')};
-      t.rows.push(row);d.rows[i]=row.id;
+    if(logged){
+      const base=`Pago ${d.name}`+(d.kind==='loan'?` ${i+1}/${all.length}`:'');
+      d.rows[i]=parts.map((p,k)=>{
+        const row={id:uid(),t:Date.now(),concept:d.conceptId,amount:p.amount,date:today(),note:base+(parts.length>1?` (parte ${k+1}/${parts.length})`:'')};
+        if(p.from)row.from=p.from;
+        t.rows.push(row);return row.id;
+      });
     }
   }
   commit();renderDetail();
@@ -654,6 +707,9 @@ function openDF(id){
   $('#dfConcept').innerHTML=(dc?'':'<option value="__new">Crear concepto «Deudas»</option>')+
     S.concepts.filter(c=>c.kind==='gasto').map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#dfConcept').value=d.conceptId&&con(d.conceptId)?d.conceptId:(dc?dc.id:'__new');
+  const bs=S.concepts.filter(isBolsa);
+  $('#dfFrom').innerHTML='<option value="">Disponible</option>'+bs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  $('#dfFrom').value=d.from&&bs.some(c=>c.id===d.from)?d.from:'';
   syncDF();$('#dDF').showModal();
 }
 function syncDF(){
@@ -679,7 +735,8 @@ $('#fDF').addEventListener('submit',e=>{
   e.preventDefault();
   const kind=$('#dfKind').value,name=$('#dfName').value.trim();
   const v={kind,name,freq:$('#dfFreq').value,start:$('#dfStart').value,log:$('#dfLog').checked,
-    tableId:$('#dfTable').value,conceptId:$('#dfLog').checked?$('#dfConcept').value:null};
+    tableId:$('#dfTable').value,conceptId:$('#dfLog').checked?$('#dfConcept').value:null,
+    from:$('#dfLog').checked&&$('#dfFrom').value?$('#dfFrom').value:null};
   if(kind==='loan')Object.assign(v,{principal:+$('#dfP').value,method:$('#dfMethod').value,rate:+$('#dfRate').value||0,n:Math.round(+$('#dfN').value)});
   else v.amount=+$('#dfAmt').value;
   const ok=name&&v.start&&(kind==='loan'?v.principal>0&&v.n>=1:v.amount>0);
@@ -728,7 +785,7 @@ function exPreview(){
 }
 ['input','change'].forEach(ev=>['#exAmt','#exMode'].forEach(s=>$(s).addEventListener(ev,exPreview)));
 $('#ddExBtn').onclick=openEx;
-$('#fEx').addEventListener('submit',e=>{
+$('#fEx').addEventListener('submit',async e=>{
   e.preventDefault();
   const d=debt(curDebt);if(!d)return;
   const info=exInfo(d),amt=+$('#exAmt').value,date=$('#exDate').value;
@@ -737,8 +794,13 @@ $('#fEx').addEventListener('submit',e=>{
   const ex={id:uid(),after:info.k,date,amount:amt,mode:d.method==='fijo'?null:$('#exMode').value};
   if(d.log&&con(d.conceptId)){
     const t=dTable(d);
-    const row={id:uid(),t:Date.now(),concept:d.conceptId,amount:amt,date,note:`Abono extra ${d.name}`};
-    t.rows.push(row);ex.row=row.id;
+    const parts=isBolsa(con(d.from))?await splitSource(t,amt,d.from):[{from:undefined,amount:amt}];
+    if(!parts)return;
+    ex.rows=parts.map((p,k)=>{
+      const row={id:uid(),t:Date.now(),concept:d.conceptId,amount:p.amount,date,note:`Abono extra ${d.name}`+(parts.length>1?` (parte ${k+1}/${parts.length})`:'')};
+      if(p.from)row.from=p.from;
+      t.rows.push(row);return row.id;
+    });
   }
   (d.extras=d.extras||[]).push(ex);
   $('#dEx').close();commit();renderDetail();
@@ -746,8 +808,9 @@ $('#fEx').addEventListener('submit',e=>{
 $('#ddEx').addEventListener('click',async e=>{
   const b=e.target.closest('[data-delex]');if(!b)return;
   const d=debt(curDebt),ex=d&&(d.extras||[]).find(x=>x.id===b.dataset.delex);if(!ex)return;
-  if(!await askConfirm('¿Quitar este abono extra?'+(ex.row?' También se quitará el gasto registrado.':''),'Quitar'))return;
-  if(ex.row)S.tables.forEach(t=>t.rows=t.rows.filter(r=>r.id!==ex.row));
+  const ids=rowIds(ex.rows||ex.row);
+  if(!await askConfirm('¿Quitar este abono extra?'+(ids.length?' También se quitará el gasto registrado.':''),'Quitar'))return;
+  if(ids.length)S.tables.forEach(t=>t.rows=t.rows.filter(r=>!ids.includes(r.id)));
   d.extras=d.extras.filter(x=>x!==ex);commit();renderDetail();
 });
 
@@ -927,7 +990,7 @@ function renderComp(t){
   el.innerHTML=`<button class="comp-bar glass" data-comp="toggle" style="${ov?'border-color:var(--neg)':''}"><span>Pendiente de pagar</span><b>${money(tot)}</b><small>${pl(pend.length,'pago')}${ov?` · ${pl(ov,'vencido')}`:''}</small><span>${ui.compOpen?'▴':'▾'}</span></button>`+
     (ui.compOpen?`<div class="list" style="margin-top:8px">`+pend.map(p=>{
       const dd=dayDiff(p.x.date,T),when=dd<0?`vencido hace ${-dd} d`:dd===0?'vence hoy':`en ${dd} d`;
-      return`<div class="row glass cmp"><span class="mid"><div>${esc(p.d.name)}</div><small style="${dd<0?'color:var(--neg)':''}">${fdm(p.x.date)} · ${when}</small></span>
+      return`<div class="row glass cmp"><span class="mid"><div>${esc(p.d.name)}</div><small style="${dd<0?'color:var(--neg)':''}">${fdm(p.x.date)} · ${when}${isBolsa(con(p.d.from))?` · desde ${esc(con(p.d.from).name)}`:''}</small></span>
         <span class="amt">${money(p.x.amount)}</span><button class="btn" data-d="${p.d.id}" data-i="${p.x.i}">Pagado</button></div>`}).join('')+`</div>`:'');
 }
 $('#comp').addEventListener('click',async e=>{
@@ -935,7 +998,7 @@ $('#comp').addEventListener('click',async e=>{
   const b=e.target.closest('[data-d]');if(!b)return;
   const d=debt(b.dataset.d),i=+b.dataset.i;if(!d||d.paid[i])return;
   const x=items(d).find(z=>z.i===i);if(!x)return;
-  if(await ask(`¿Marcar «${d.name}» como pagado? Se registrará un gasto de ${money(x.amount)} en «${dTable(d).name}».`,{ok:'Marcar pagado'}))togglePay(d.id,i);
+  if(await ask(`¿Marcar «${d.name}» como pagado? Se registrará un gasto de ${money(x.amount)} en «${dTable(d).name}».`+(isBolsa(con(d.from))?` Se tomará de «${con(d.from).name}».`:''),{ok:'Marcar pagado'}))togglePay(d.id,i);
 });
 
 /* ---------- Bienes ---------- */
@@ -980,8 +1043,8 @@ function wealth(){
       const c=con(r.concept);if(!c)return;const m=r.date.slice(0,7);
       if(!first||m<first)first=m;
       if(c.kind==='ingreso'){cash+=r.amount;disp+=r.amount;flow[m]=(flow[m]||0)+r.amount}
-      else if(c.kind==='gasto'){cash-=r.amount;disp-=r.amount;flow[m]=(flow[m]||0)-r.amount}
-      else disp-=r.amount; /* ahorro y apartado siguen siendo efectivo, solo salen del disponible */
+      else if(c.kind==='gasto'){cash-=r.amount;if(!fromOk(r))disp-=r.amount;flow[m]=(flow[m]||0)-r.amount}
+      else disp+=r.out?r.amount:-r.amount; /* ahorro y apartado siguen siendo efectivo, solo salen del disponible */
     });
   });
   const invV=S.invs.reduce((a,v)=>a+invCalc(v).val,0),invW=S.invs.reduce((a,v)=>a+v.rate*invCalc(v).val,0);
@@ -1063,6 +1126,80 @@ function openWealth(){
   $('#wBody').innerHTML=h;$('#dWealth').showModal();
 }
 $('#wealth').onclick=openWealth;
+
+/* ---------- Bolsas: ahorro y apartados con saldo ---------- */
+const isBolsa=c=>!!c&&(c.kind==='ahorro'||c.kind==='apartado');
+const fromOk=r=>!!r.from&&isBolsa(con(r.from));
+const rowIds=x=>[].concat(x||[]);
+const clean=o=>{Object.keys(o).forEach(k=>o[k]===undefined&&delete o[k]);return o};
+/* Saldo de una bolsa en una tabla: depósitos − retiros − gastos pagados desde ella */
+function bolsaBal(t,cid,exclude,upto){
+  let b=0;
+  t.rows.forEach(r=>{
+    if(r===exclude||(upto&&r.date.slice(0,7)>upto))return;
+    const c=con(r.concept);if(!c)return;
+    if(r.concept===cid&&isBolsa(c))b+=r.out?-r.amount:r.amount;
+    else if(c.kind==='gasto'&&r.from===cid)b-=r.amount;
+  });
+  return r2(b);
+}
+const kindBal=(t,kind,upto)=>S.concepts.filter(c=>c.kind===kind).reduce((a,c)=>a+bolsaBal(t,c.id,null,upto),0);
+function fillFrom(t){
+  const bs=S.concepts.filter(isBolsa);
+  $('#mFrom').innerHTML='<option value="">Disponible</option>'+bs.map(c=>`<option value="${c.id}">${esc(c.name)} · saldo ${money(bolsaBal(t,c.id,editRow))}</option>`).join('');
+  $('#mFrom').value=editRow&&editRow.from&&bs.some(c=>c.id===editRow.from)?editRow.from:'';
+}
+function syncMov(){
+  const c=con($('#mConcept').value);
+  $('#mDirF').hidden=!isBolsa(c);$('#mFromF').hidden=!(c&&c.kind==='gasto');
+}
+$('#mConcept').addEventListener('change',syncMov);
+
+/* Si la bolsa no alcanza, pregunta de dónde sale el resto y reparte el gasto en un registro por fuente */
+function pickSource(msg,opts){
+  return new Promise(res=>{
+    const d=$('#dSrc');let out=null;
+    $('#srcMsg').textContent=msg;
+    $('#srcOpts').innerHTML=opts.map((o,i)=>`<button type="button" class="btn" data-k="${i}">${esc(o.label)}</button>`).join('');
+    $('#srcOpts').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;out=opts[+b.dataset.k].id;d.close()};
+    $('#srcNo').onclick=()=>d.close();
+    d.onclose=()=>{d.onclose=null;res(out)};
+    d.showModal();
+  });
+}
+async function splitSource(t,amount,from,exclude){
+  const parts=[],used=new Set();let rest=r2(amount),src=from;
+  while(rest>0.004){
+    if(!src){parts.push({from:undefined,amount:r2(rest)});break}
+    used.add(src);
+    const bal=Math.max(0,bolsaBal(t,src,exclude));
+    if(bal>=rest-0.004){parts.push({from:src,amount:r2(rest)});break}
+    if(bal>0.004){parts.push({from:src,amount:bal});rest=r2(rest-bal)}
+    const opts=[{id:'',label:'Disponible'},...S.concepts.filter(c=>isBolsa(c)&&!used.has(c.id)&&bolsaBal(t,c.id,exclude)>0.004)
+      .map(c=>({id:c.id,label:`${c.name} · saldo ${money(bolsaBal(t,c.id,exclude))}`}))];
+    const nm=con(src)?con(src).name:'La bolsa';
+    const pick=await pickSource(`«${nm}» ${bal>0.004?`solo tiene ${money(bal)}`:'no tiene saldo'}. Faltan ${money(rest)}: ¿de dónde salen?`,opts);
+    if(pick===null)return null;
+    src=pick||undefined;
+  }
+  return parts;
+}
+
+/* Desglose de ahorro y apartados */
+function openBolsas(){
+  const t=cur(),upto=ui.month==='all'?null:ui.month,bs=S.concepts.filter(isBolsa);
+  $('#bolT').textContent=t.name;
+  $('#bolList').innerHTML=bs.length?bs.map(c=>{const b=bolsaBal(t,c.id,null,upto);
+    return`<div class="srow" style="grid-template-columns:14px 1fr auto"><span class="dot" style="background:${esc(c.color)}"></span><span>${esc(c.name)}<br><small>${KINDS[c.kind]}</small></span><span class="amt" style="color:${b<0?'var(--neg)':'inherit'}">${money(b)}</span></div>
+      <div class="acts" style="margin:4px 0 8px"><button class="btn" data-bol="${c.id}" data-dir="in">Depositar</button><button class="btn" data-bol="${c.id}" data-dir="out">Retirar</button></div>`}).join('')
+    :`<div class="empty">Aún no tienes conceptos de ahorro o apartado. Créalos en ⚙ → Conceptos.</div>`;
+  $('#dBolsas').showModal();
+}
+$('#summary').addEventListener('click',e=>{if(e.target.closest('[data-bolsas]'))openBolsas()});
+$('#bolList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-bol]');if(!b)return;
+  $('#dBolsas').close();openMov(null,{concept:b.dataset.bol,dir:b.dataset.dir});
+});
 
 /* ---------- Avisos y confirmaciones propios (sin alert/confirm del navegador) ---------- */
 function ask(msg,{ok='Aceptar',cancel='Cancelar',danger=false}={}){
