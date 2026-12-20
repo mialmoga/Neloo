@@ -1,4 +1,4 @@
-const C = 'finanzas-v1.02';
+const C = 'finanzas-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {
@@ -20,8 +20,11 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     fetch(e.request)
       .then(r => {
-        const copy = r.clone();
-        caches.open(C).then(c => c.put(e.request, copy));
+        // Solo se guarda lo propio: mismo origen y respuesta ok (nada de errores ni terceros).
+        if (r.ok && r.type === 'basic' && new URL(e.request.url).origin === self.location.origin) {
+          const copy = r.clone();
+          caches.open(C).then(c => c.put(e.request, copy));
+        }
         return r;
       })
       .catch(() => caches.match(e.request))

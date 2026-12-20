@@ -82,6 +82,10 @@ dialog h3{margin:0 0 12px}
 .clist{max-height:55vh;overflow:auto}
 [hidden]{display:none!important}
 dialog{max-height:calc(100vh - 28px);overflow:auto}
+#lock{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,var(--bg1),var(--bg2))}
+.lockbox{padding:26px 22px;width:min(320px,calc(100vw - 40px));text-align:center}
+.lockbox input,#dPin input{text-align:center;letter-spacing:.5em;font-size:22px;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--glass);width:100%}
+#lockErr,#pinErr{color:var(--neg);font-size:13px;min-height:18px;margin-top:8px}
 .seg{display:flex;gap:4px;padding:4px;margin-bottom:12px}
 .seg button{flex:1;background:none;border:0;border-radius:12px;padding:9px;cursor:pointer}
 .seg button.on{background:var(--glass2);font-weight:600}
@@ -179,6 +183,10 @@ dialog{max-height:calc(100vh - 28px);overflow:auto}
   <hr>
   <button data-act="concepts">Conceptos</button>
   <button data-act="window">Compromisos: próximos 15 días</button>
+  <hr>
+  <button data-act="pinset">Poner PIN</button>
+  <button data-act="pinoff" hidden>Quitar PIN</button>
+  <button data-act="lock" hidden>Bloquear ahora</button>
   <hr>
   <button data-act="backup">Crear respaldo</button>
   <button data-act="import">Restaurar respaldo</button>
@@ -286,6 +294,20 @@ dialog{max-height:calc(100vh - 28px);overflow:auto}
   <div class="acts"><button type="button" class="btn" id="srcNo">Cancelar</button></div>
 </dialog>
 
+<div id="lock" hidden><div class="glass lockbox"><h3 style="margin:0 0 6px">Mis finanzas</h3>
+  <p style="margin:0 0 14px;color:var(--muted)">Escribe tu PIN</p>
+  <input id="lockIn" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
+  <div id="lockErr"></div></div></div>
+
+<dialog id="dPin"><form id="fPin" autocomplete="off">
+  <h3 id="pinT" style="margin-top:0"></h3>
+  <p id="pinMsg" style="margin:0 0 12px;line-height:1.5;color:var(--muted);font-size:13px"></p>
+  <div class="f"><input id="pin1" type="password" inputmode="numeric" maxlength="4" placeholder="····" aria-label="PIN"></div>
+  <div class="f" id="pin2F" hidden><input id="pin2" type="password" inputmode="numeric" maxlength="4" placeholder="Repite el PIN" aria-label="Repetir PIN"></div>
+  <div id="pinErr"></div>
+  <div class="acts"><button type="button" class="btn" id="pinNo">Cancelar</button><button type="button" class="btn" id="pinSkip" hidden></button><button class="btn primary">Aceptar</button></div>
+</form></dialog>
+
 <dialog id="dAsk">
   <p id="askMsg" style="margin:0 0 4px;line-height:1.5"></p>
   <div class="acts"><button type="button" class="btn" id="askNo">Cancelar</button><button type="button" class="btn primary" id="askYes">Aceptar</button></div>
@@ -385,6 +407,7 @@ function render(){
   $('meta[name=theme-color]').content=S.theme==='light'?'#eceef1':'#1a1c20';
   $('#lastBackup').textContent=S.lastBackup?'Último respaldo: '+new Date(S.lastBackup).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'}):'Aún no has creado un respaldo';
   renderWealth();
+  $('#menu [data-act=pinset]').textContent=S.pin?'Cambiar PIN':'Poner PIN';$('#menu [data-act=pinoff]').hidden=$('#menu [data-act=lock]').hidden=!S.pin;
   $('#menu [data-act=window]').textContent=`Compromisos: próximos ${S.settings.window} días`;
   const mv=ui.view==='mov';
   for(const s of['#tabs','#summary','#comp','.bar','#list'])$(s).hidden=!mv;
@@ -515,10 +538,78 @@ $('#cAdd').onclick=()=>{S.concepts.push({id:uid(),name:'Nuevo concepto',kind:'ga
   const i=$('#clist').querySelectorAll('input[data-f=name]');i[i.length-1].select()};
 $('#dCon').addEventListener('close',render);
 
-/* ---------- Respaldo ---------- */
-function backup(){
+/* ---------- PIN, bloqueo y respaldo cifrado ---------- */
+const te=new TextEncoder(),ITER=250000;
+const b64=u=>{u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hasCrypto=()=>!!(window.crypto&&crypto.subtle);
+let pinMem=null;
+const okSet=v=>{try{v?sessionStorage.setItem('finanzas.ok','1'):sessionStorage.removeItem('finanzas.ok')}catch{}};
+const okGet=()=>{try{return sessionStorage.getItem('finanzas.ok')==='1'}catch{return false}};
+const pbKey=(pin)=>crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveBits','deriveKey']);
+async function pinHash(pin,salt,iter){return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},await pbKey(pin),256))}
+async function mkPin(pin){const salt=crypto.getRandomValues(new Uint8Array(16));return{salt:b64(salt),iter:ITER,chk:await pinHash(pin,salt,ITER)}}
+const pinOk=async pin=>!!S.pin&&await pinHash(pin,unb64(S.pin.salt),S.pin.iter)===S.pin.chk;
+const aesKey=async(pin,salt,iter)=>crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt,iterations:iter},await pbKey(pin),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function encData(obj,pin){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(pin,salt,ITER),te.encode(JSON.stringify(obj)));
+  return{app:'mis-finanzas',enc:'aes-gcm',kdf:'pbkdf2-sha256',iter:ITER,salt:b64(salt),iv:b64(iv),data:b64(ct)};
+}
+async function decData(j,pin){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(j.iv)},await aesKey(pin,unb64(j.salt),j.iter),unb64(j.data));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+/* Diálogo de PIN (4 dígitos). Devuelve el PIN, '' si eligió omitir, o null si canceló */
+function askPin({title,msg,confirm=false,skip=null,check=null}){
+  return new Promise(res=>{
+    const d=$('#dPin'),err=t=>$('#pinErr').textContent=t;let out=null;
+    $('#pinT').textContent=title;$('#pinMsg').textContent=msg;err('');
+    $('#pin1').value='';$('#pin2').value='';$('#pin2F').hidden=!confirm;
+    $('#pinSkip').hidden=!skip;if(skip)$('#pinSkip').textContent=skip;
+    $('#pinNo').onclick=()=>d.close();
+    $('#pinSkip').onclick=()=>{out='';d.close()};
+    $('#fPin').onsubmit=async e=>{
+      e.preventDefault();const p=$('#pin1').value;
+      if(!/^\d{4}$/.test(p))return err('El PIN son 4 números.');
+      if(confirm&&p!==$('#pin2').value)return err('Los PIN no coinciden.');
+      if(check&&!await check(p))return err('PIN incorrecto.');
+      out=p;d.close();
+    };
+    d.onclose=()=>{d.onclose=null;res(out)};
+    d.showModal();$('#pin1').focus();
+  });
+}
+async function setPin(p){S.pin=await mkPin(p);pinMem=p;okSet(true)}
+
+/* Pantalla de bloqueo: dura mientras la pestaña/sesión siga abierta */
+let fails=0,until=0;
+function showLock(){$('#lock').hidden=false;$('#lockIn').value='';$('#lockErr').textContent='';setTimeout(()=>$('#lockIn').focus(),60)}
+$('#lockIn').addEventListener('input',async e=>{
+  const v=e.target.value.replace(/\D/g,'');e.target.value=v;if(v.length<4)return;
+  const msg=t=>{e.target.value='';$('#lockErr').textContent=t};
+  if(Date.now()<until)return msg('Demasiados intentos. Espera unos segundos.');
+  if(await pinOk(v)){fails=0;pinMem=v;okSet(true);$('#lock').hidden=true;$('#lockErr').textContent='';e.target.value=''}
+  else if(++fails>=5){fails=0;until=Date.now()+30000;msg('Demasiados intentos. Espera 30 s.')}
+  else msg('PIN incorrecto.');
+});
+
+async function backup(){
+  if(!hasCrypto())return askAlert('Este navegador no permite cifrar aquí (hace falta HTTPS).');
+  let pin=null;
+  if(S.pin){
+    pin=pinMem||await askPin({title:'PIN del respaldo',msg:'El respaldo se cifrará con tu PIN.',check:pinOk});
+    if(pin===null)return;pinMem=pin;
+  }else{
+    const r=await askPin({title:'Proteger el respaldo',confirm:true,skip:'Sin PIN',
+      msg:'Opcional: un PIN de 4 dígitos cifra el respaldo y también bloquea la app al abrirla. Si lo olvidas, el respaldo no se puede recuperar.'});
+    if(r===null)return;
+    if(r){await setPin(r);pin=r}
+  }
   S.lastBackup=Date.now();save();
-  const blob=new Blob([JSON.stringify({app:'mis-finanzas',exportedAt:new Date().toISOString(),data:S},null,2)],{type:'application/json'});
+  const payload={app:'mis-finanzas',exportedAt:new Date().toISOString(),data:S};
+  const out=pin?await encData(payload,pin):payload;
+  const blob=new Blob([JSON.stringify(out,null,pin?0:2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);
   a.download=`finanzas-respaldo-${today()}.json`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),2000);render();
@@ -526,10 +617,20 @@ function backup(){
 $('#file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{
-    const j=JSON.parse(await f.text());const d=j.data||j;
+    const j=JSON.parse(await f.text());let d,used=null;
+    if(j.enc){
+      if(!hasCrypto())return askAlert('Este navegador no permite descifrar aquí (hace falta HTTPS).');
+      let dec;
+      used=await askPin({title:'Respaldo protegido',msg:'Escribe el PIN con el que se creó este respaldo.',
+        check:async p=>{try{dec=await decData(j,p);return true}catch{return false}}});
+      if(used===null)return;d=dec.data||dec;
+    }else d=j.data||j;
     if(!Array.isArray(d.tables)||!Array.isArray(d.concepts)||!d.tables.length)throw 0;
     if(!await askConfirm('Esto reemplazará todos los datos actuales con los del respaldo. ¿Continuar?','Restaurar'))return;
-    S=norm(d);S.theme=S.theme||'dark';ui.month='all';commit();askAlert('Respaldo restaurado.');
+    const keep=S.pin;
+    S=norm(d);S.theme=S.theme||'dark';ui.month='all';
+    if(S.pin){pinMem=used;okSet(true)}else if(keep)S.pin=keep;
+    commit();askAlert('Respaldo restaurado.'+(used?' El PIN de acceso es el del respaldo.':''));
   }catch{askAlert('El archivo no parece un respaldo válido de esta app.')}
 });
 
@@ -542,6 +643,17 @@ menu.addEventListener('click',e=>{
   if(a==='fs'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>askAlert('Tu navegador no permite pantalla completa aquí.'))}
   if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark';commit()}
   if(a==='backup')backup();
+  if(a==='lock'){okSet(false);pinMem=null;showLock()}
+  if(a==='pinset')(async()=>{
+    if(!hasCrypto())return askAlert('Este navegador no permite usar PIN aquí (hace falta HTTPS).');
+    if(S.pin&&await askPin({title:'PIN actual',msg:'Confirma tu PIN para cambiarlo.',check:pinOk})===null)return;
+    const p=await askPin({title:S.pin?'Nuevo PIN':'Poner PIN',confirm:true,msg:'4 números. Se pedirá al abrir la app y cifrará tus respaldos. Si lo olvidas, un respaldo cifrado no se puede recuperar.'});
+    if(!p)return;await setPin(p);commit();askAlert('PIN guardado. Haz un respaldo nuevo para que quede cifrado con él.');
+  })();
+  if(a==='pinoff')(async()=>{
+    if(await askPin({title:'Quitar PIN',msg:'Confirma tu PIN actual.',check:pinOk})===null)return;
+    delete S.pin;pinMem=null;commit();askAlert('PIN quitado. Los respaldos nuevos saldrán sin cifrar si no eliges uno.');
+  })();
   if(a==='import')$('#file').click();
   if(a==='concepts'){renderCon();$('#dCon').showModal()}
   if(a==='window'){const o=[7,15,30];S.settings.window=o[(o.indexOf(S.settings.window)+1)%o.length];commit()}
@@ -1218,7 +1330,9 @@ const askAlert=m=>ask(m,{ok:'Entendido',cancel:null}).then(()=>{});
 
 /* ---------- Arranque ---------- */
 (async()=>{
-  S=await load();render();
+  S=await load();
+  if(S.pin&&!okGet())showLock();
+  render();
   if(ui.view==='mov'&&cur().opening==null)openOpening();
   try{await navigator.storage?.persist?.()}catch{}
   if('serviceWorker'in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
