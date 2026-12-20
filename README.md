@@ -1,2 +1,265 @@
-# Neloo
-un sistema para administrar finanzas personales
+# 💰 Mis finanzas
+
+App web para llevar tus finanzas personales **sin cuentas, sin servidor y sin enviar nada a ningún lado**. Todo vive en tu propio navegador. Funciona en PC y teléfono, se puede instalar como app (PWA) y tiene un estilo sobrio con efecto *glass* en grises, con modo claro y oscuro.
+
+<p align="center">
+  <img src="./shoots/foto_1.jpg" alt="Pantalla principal" width="720">
+</p>
+
+> 📸 **foto_1**: pantalla principal (tarjetas de resumen, número de patrimonio arriba y lista de movimientos).
+
+---
+
+## ✨ Por qué usarla
+
+- 🔒 **Privada de verdad.** No hay cuentas, ni servidor, ni analíticas. Los datos se guardan solo en el navegador del dispositivo.
+- 🔐 **PIN opcional y respaldo cifrado.** Un PIN de 4 dígitos bloquea la app al abrirla y cifra los respaldos (AES-GCM), de modo que el archivo no se puede leer fuera de la app.
+- 📴 **Funciona sin internet** una vez cargada, y se instala como app en el teléfono o la computadora.
+- 🪶 **Ligera.** Un solo `index.html`, sin librerías ni dependencias.
+- 🧩 **Flexible.** Tú creas tus tablas, tus conceptos y tus colores.
+- 🧠 **Va más allá de anotar gastos.** Maneja deudas con tabla de pagos, inversiones con proyección, apartados para gastos fijos y un patrimonio neto que te dice cómo vas.
+- 🖥️ **Todo dentro de la interfaz.** No usa `alert` ni `confirm` del navegador, así que no te saca de la pantalla completa.
+- 🆓 **Gratis de hospedar.** Funciona en GitHub Pages.
+
+---
+
+## 🚀 Puesta en marcha
+
+1. Sube estos archivos a un repositorio de GitHub:
+   `index.html`, `sw.js`, `manifest.webmanifest`, `icon.svg`.
+2. En el repositorio entra a **Settings → Pages** y elige la rama (`main`) y la carpeta raíz (`/ (root)`).
+3. Abre la dirección que te da GitHub Pages (algo como `https://tu-usuario.github.io/tu-repo/`).
+4. **Instálala** (opcional, recomendado):
+   - **Android / Chrome:** menú ⋮ → *Instalar aplicación* o *Agregar a pantalla de inicio*.
+   - **PC / Chrome o Edge:** ícono de instalar en la barra de direcciones.
+
+<p align="center">
+  <img src="./shoots/foto_2.jpg" alt="Instalación como app" width="480">
+</p>
+
+> 📸 **foto_2**: la app instalada en el teléfono o en la PC (ícono y/o ventana de la app).
+
+> ℹ️ En la carpeta del repositorio **no se guarda ningún dato personal**. Solo el código.
+
+---
+
+## 📖 Guía de uso
+
+### 1. Tablas y saldo inicial
+
+Cada **tabla** (pestaña) es una cuenta o un contexto distinto: por ejemplo «Personal», «Negocio» o «Casa». Tócala para cambiar o usa **+** para crear otra.
+
+Al crear una tabla, o antes del primer movimiento, la app te pide el **saldo inicial**: con cuánto dinero arrancas en esa tabla. Cada tabla tiene el suyo.
+
+<p align="center">
+  <img src="./shoots/foto_3.jpg" alt="Pestañas y saldo inicial" width="640">
+</p>
+
+> 📸 **foto_3**: las pestañas de tablas y el diálogo de saldo inicial.
+
+### 2. Conceptos
+
+Los **conceptos** son las categorías de tus movimientos. Cada uno tiene un nombre, un color y un **tipo**:
+
+| Tipo | Para qué sirve |
+|------|----------------|
+| **Ingreso** | Dinero que entra (sueldo, ventas…) |
+| **Gasto** | Dinero que sale (renta, comida…) |
+| **Ahorro** | Dinero que guardas (se comporta como una «bolsa») |
+| **Apartado** | Dinero reservado para algo concreto, como la renta (también es una «bolsa») |
+
+Se administran desde **⚙ → Conceptos**.
+
+<p align="center">
+  <img src="./shoots/foto_4.jpg" alt="Administrador de conceptos" width="480">
+</p>
+
+> 📸 **foto_4**: el diálogo de Conceptos con varios de ejemplo y sus colores.
+
+### 3. Movimientos
+
+Toca **+** para registrar un movimiento: concepto, monto, fecha y una nota opcional. Toca cualquier movimiento de la lista para editarlo o eliminarlo.
+
+Arriba puedes **filtrar por mes**. Las tarjetas de resumen cambian con el filtro:
+
+- **Disponible**: lo que tienes libre. Con un mes seleccionado muestra el disponible al cierre de ese mes.
+- **Libre tras compromisos**: tu disponible menos lo que ya tienes por pagar.
+- **Ingresos / Gastos**: totales del periodo.
+- **Ahorrado / Apartado**: saldo acumulado de tus bolsas (se pueden tocar).
+
+<p align="center">
+  <img src="./shoots/foto_5.jpg" alt="Formulario de movimiento" width="480">
+  <img src="./shoots/foto_6.jpg" alt="Filtro por mes y tarjetas" width="480">
+</p>
+
+> 📸 **foto_5**: el formulario de nuevo movimiento.
+> 📸 **foto_6**: el filtro por mes con las tarjetas de resumen.
+
+### 4. Bolsas: ahorro y apartados
+
+Cada concepto de tipo **ahorro** o **apartado** funciona como una **bolsa con su propio saldo**. Si quieres bolsas separadas, crea un concepto por cada una (por ejemplo «Apartado renta» y «Fondo de emergencia»).
+
+- **Depositar:** registra un movimiento en esa bolsa. El dinero sale de tu disponible y entra a la bolsa.
+- **Retirar:** en el mismo formulario elige «Retiro». El dinero regresa a tu disponible. No te deja sacar más de lo que hay.
+- **Pagar un gasto desde una bolsa:** en un gasto, elige **«Pagar desde»** y escoge la bolsa. El gasto baja el saldo de la bolsa y no tu disponible, pero sigue contando como gasto.
+- **Si la bolsa no alcanza,** la app te pregunta de dónde sale el resto (tu disponible u otra bolsa) y registra un gasto por cada fuente.
+- Toca las tarjetas **Ahorrado** o **Apartado** para ver el desglose por bolsa con los botones *Depositar* y *Retirar*.
+
+<p align="center">
+  <img src="./shoots/foto_7.jpg" alt="Desglose de bolsas" width="480">
+  <img src="./shoots/foto_8.jpg" alt="Pagar desde una bolsa" width="480">
+</p>
+
+> 📸 **foto_7**: el diálogo de desglose de ahorro y apartados.
+> 📸 **foto_8**: un gasto con «Pagar desde» y el aviso cuando la bolsa no alcanza.
+
+### 5. Deudas y gastos recurrentes
+
+En la pestaña **Deudas** puedes llevar:
+
+- **Préstamos** con dos métodos de cálculo:
+  - *Francés*: cuota fija con tasa de interés anual.
+  - *Fijo*: un interés fijo sobre el total.
+- **Gastos recurrentes** (renta, suscripciones, servicios…), con su frecuencia.
+
+Cada deuda muestra su **calendario de pagos**, cuánto has pagado y cuánto falta. Marca cada pago como **pagado** con un toque.
+
+Opciones útiles:
+
+- **Registrar el pago como gasto** de forma automática en la tabla y concepto que elijas.
+- **Pagar desde** una bolsa (por ejemplo, la renta desde «Apartado renta»).
+- **Abonos extra** a un préstamo, para *acortar el plazo* o *bajar la cuota*. La app recalcula el calendario.
+- Deshacer un pago también quita el gasto que generó.
+
+<p align="center">
+  <img src="./shoots/foto_9.jpg" alt="Lista de deudas" width="480">
+  <img src="./shoots/foto_10.jpg" alt="Calendario de pagos de un préstamo" width="480">
+</p>
+
+> 📸 **foto_9**: la pestaña Deudas con un préstamo y un gasto recurrente.
+> 📸 **foto_10**: el detalle de un préstamo con su calendario de pagos y el abono extra.
+
+### 6. Compromisos (lo pendiente de pagar)
+
+La barra **«Pendiente de pagar»** suma lo que vence en los próximos días (7, 15 o 30, configurable desde **⚙ → Compromisos**). Tócala para ver el detalle, avisar de lo vencido y marcar pagos directamente.
+
+<p align="center">
+  <img src="./shoots/foto_11.jpg" alt="Barra de compromisos abierta" width="480">
+</p>
+
+> 📸 **foto_11**: la barra de compromisos desplegada con vencidos y próximos.
+
+### 7. Inversiones
+
+En la pestaña **Inversiones** registras cada inversión con sus aportaciones y retiros, y escribes el **valor actual** cuando quieras actualizarlo. La app calcula:
+
+- Ganancia y rendimiento.
+- **Rendimiento real**, descontando la inflación.
+- **Proyección** a varios años con tres escenarios, aportación mensual y gráfica.
+
+<p align="center">
+  <img src="./shoots/foto_12.jpg" alt="Inversiones y proyección" width="640">
+</p>
+
+> 📸 **foto_12**: una inversión con su gráfica de proyección.
+
+### 8. Patrimonio neto
+
+El número grande y metálico en la parte superior es tu **patrimonio neto**: efectivo, inversiones y bienes, menos las deudas. Su color indica qué tan sana va tu situación:
+
+| Color | Significado |
+|-------|-------------|
+| 🥇 **Oro** | Flujo positivo, cubres tus compromisos y tu rendimiento real es positivo |
+| 🥈 **Plata** | Neutral, o con poco historial para juzgar |
+| 🥉 **Bronce** | Gastas más de lo que ingresas, o tu efectivo no cubre lo pendiente |
+| 🟤 **Óxido** | Patrimonio negativo |
+
+Tócalo para ver el **desglose** y la gráfica de su evolución mes a mes (nominal y real). Con poco historial, la app avisa que el color aún no es concluyente.
+
+En **Bienes** puedes sumar a mano lo que tienes (casa, coche, equipo…) para que cuente en el patrimonio.
+
+<p align="center">
+  <img src="./shoots/foto_13.jpg" alt="Patrimonio neto" width="480">
+  <img src="./shoots/foto_14.jpg" alt="Desglose del patrimonio" width="480">
+</p>
+
+> 📸 **foto_13**: el número de patrimonio en la parte superior (si puedes, uno en oro y otro en otro color).
+> 📸 **foto_14**: el diálogo de desglose con la gráfica.
+
+### 9. El menú ⚙
+
+<p align="center">
+  <img src="./shoots/foto_15.jpg" alt="Menú de ajustes" width="320">
+</p>
+
+> 📸 **foto_15**: el menú del engrane desplegado.
+
+| Opción | Qué hace |
+|--------|----------|
+| Pantalla completa | Alterna el modo de pantalla completa |
+| Modo claro / oscuro | Cambia el tema |
+| Conceptos | Administra tus categorías |
+| Compromisos: próximos N días | Cambia entre 7, 15 y 30 días |
+| Poner / Cambiar / Quitar PIN | Administra el PIN de acceso |
+| Bloquear ahora | Vuelve a pedir el PIN al momento |
+| Crear respaldo | Descarga un archivo `.json` (cifrado si hay PIN) |
+| Restaurar respaldo | Reemplaza los datos con los de un respaldo |
+
+---
+
+## 🔐 Seguridad y privacidad
+
+- **Los datos solo viven en tu navegador** (IndexedDB con una copia en `localStorage`). No se envían a ningún servidor.
+- **PIN de acceso (opcional):** 4 dígitos. Se pide al abrir la app y no vuelve a pedirse mientras la sesión siga abierta. Tras 5 intentos fallidos hay una espera de 30 segundos.
+- **Respaldo cifrado:** si tienes PIN, los respaldos salen cifrados con AES-GCM (llave derivada con PBKDF2, 250,000 iteraciones). Al restaurar uno, el PIN de acceso es el mismo con el que se creó.
+
+<p align="center">
+  <img src="./shoots/foto_16.jpg" alt="Pantalla de bloqueo" width="320">
+</p>
+
+> 📸 **foto_16**: la pantalla de bloqueo pidiendo el PIN.
+
+**Alcances honestos:**
+
+- El PIN es un **candado de pantalla para evitar curiosos**, no un cifrado de los datos guardados en el navegador. Alguien con conocimientos técnicos y acceso a un equipo desbloqueado podría verlos.
+- Un PIN de 4 dígitos tiene 10,000 combinaciones. Protege contra el curioso, no contra un atacante decidido con tu archivo de respaldo.
+- **Si olvidas el PIN, un respaldo cifrado no se puede recuperar.**
+
+---
+
+## 💡 Recomendaciones
+
+- 💾 **Haz respaldos con frecuencia.** Si borras los datos del sitio o desinstalas el navegador, pierdes la información. El respaldo en `.json` es tu seguro. Guárdalo en un lugar distinto al dispositivo.
+- 🔐 **Haz tus respaldos con PIN** para que el archivo salga cifrado. Los respaldos sin PIN son texto plano.
+- 🏷️ **Usa apodos, no datos reales.** Nombres como «Tarjeta azul» o «Cuenta nómina» son suficientes. Evita números de cuenta, CLABE, identificaciones o nombres completos en conceptos y notas.
+- 📱 **Cada dispositivo tiene sus propios datos.** No hay sincronización. Para pasar la información de un dispositivo a otro, usa un respaldo.
+- 🪣 **Un concepto por bolsa.** Si apartas para la renta, crea «Apartado renta» y vincúlalo a la deuda con «Pagar desde».
+- 🗓️ **Registra el saldo inicial correcto** de cada tabla; de ahí parte todo lo demás.
+- 📈 **Actualiza el valor de tus inversiones** de vez en cuando para que el patrimonio sea fiel.
+- 🔁 **Después de actualizar la app,** recarga la página (o ciérrala y ábrela) para tomar la versión nueva.
+
+---
+
+## 🛠️ Detalles técnicos
+
+- HTML, CSS y JavaScript sin dependencias. Los gráficos son SVG hechos a mano.
+- PWA: `manifest.webmanifest` y un Service Worker (`sw.js`) con estrategia *red primero, caché como respaldo*; solo guarda en caché respuestas correctas del mismo origen.
+- Almacenamiento: IndexedDB con espejo en `localStorage`.
+- Cifrado: Web Crypto API (AES-GCM + PBKDF2-SHA256). Requiere HTTPS o `localhost`.
+
+```
+.
+├── index.html
+├── sw.js
+├── manifest.webmanifest
+├── icon.svg
+├── README.md
+└── shoots/
+    └── foto_1.jpg … foto_16.jpg
+```
+
+---
+
+## ⚠️ Aviso
+
+Esta herramienta es un apoyo para organizar tus cuentas y **no sustituye el consejo de un profesional financiero**. Las proyecciones son estimaciones basadas en los datos que tú capturas.
