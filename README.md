@@ -76,6 +76,8 @@ Se administran desde **⚙ → Conceptos**.
 
 > 📸 **foto_4**: el diálogo de Conceptos con varios de ejemplo y sus colores.
 
+Cada concepto de **gasto** puede tener un **límite mensual** (opcional) que se escribe debajo de su nombre. Con límite, en Movimientos y en el Resumen aparece el presupuesto: la barra es verde, pasa a ámbar al 80% y a rojo si te pasas. Si te pasas, cuenta como punto por mejorar en el diagnóstico.
+
 ### 3. Movimientos
 
 Toca **+** para registrar un movimiento: concepto, monto, fecha y una nota opcional. Toca cualquier movimiento de la lista para editarlo o eliminarlo.
@@ -94,6 +96,8 @@ Arriba puedes **filtrar por mes**. Las tarjetas de resumen cambian con el filtro
 
 > 📸 **foto_5**: el formulario de nuevo movimiento.
 > 📸 **foto_6**: el filtro por mes con las tarjetas de resumen.
+
+Los conceptos de gasto también se pueden marcar como **«Gasto fijo»** (renta, servicios…). Con eso, Reportes muestra cuánto del gasto fue fijo y cuánto variable, y el diagnóstico usa tus gastos fijos reales.
 
 ### 4. Bolsas: ahorro y apartados
 
@@ -123,7 +127,7 @@ En la pestaña **Pagos** puedes llevar:
 - **Compras a meses sin intereses (MSI):** un préstamo con tasa 0, que puedes ligar a una tarjeta.
 - **Gastos recurrentes** (renta, suscripciones, servicios…), con su frecuencia.
 - **Ingresos recurrentes** (sueldo semanal, mesada, aguinaldo). Aparecen como «por cobrar» y, al marcarlos cobrados, se registran como ingreso.
-- **Tarjetas de crédito:** línea, día de corte y día límite de pago. Muestran tu crédito disponible, lo que debes y cuánto pagar antes de la fecha límite. Puedes abonar y cargar compras normales.
+- **Tarjetas de crédito:** línea, día de corte y día límite de pago. Muestran tu crédito disponible, lo que debes y cuánto pagar antes de la fecha límite. Puedes abonar y cargar compras normales. El botón **Pagar tarjeta** liquida de un jalón las cuotas de MSI que vencen antes de la fecha límite más los cargos sin MSI, y registra un solo gasto. Si después deshaces una cuota, la app resta su monto de ese gasto.
 
 Cada deuda muestra su **calendario de pagos**, cuánto has pagado y cuánto falta. Marca cada pago como **pagado** con un toque.
 
@@ -133,6 +137,7 @@ Opciones útiles:
 - **Pagar desde** una bolsa (por ejemplo, la renta desde «Apartado renta»).
 - **Abonos extra** a un préstamo, para *acortar el plazo* o *bajar la cuota*. La app recalcula el calendario.
 - **Al marcar un pago, la app pregunta el monto.** En recurrentes (luz, agua…) lo recuerda del mes anterior y lo puedes cambiar. Además hay un campo de **cargo extra** (recargo por retraso, comisión): se registra como gasto en «Gastos financieros» y no baja la deuda.
+- **Estrategia:** el botón «Estrategia» ordena tus préstamos por prioridad (mayor tasa o menor saldo), muestra los intereses que te faltan por pagar y simula qué pasaría con un abono: cuántos pagos te ahorras y cuántos intereses. Es solo una simulación y no cambia tus datos.
 - Deshacer un pago también quita el gasto que generó, con su cargo extra.
 
 <p align="center">
@@ -168,6 +173,10 @@ En la pestaña **Inversiones** registras cada inversión con sus aportaciones y 
 
 > 📸 **foto_12**: una inversión con su gráfica de proyección.
 
+### 7.1 Metas
+
+En la pestaña **Inversiones**, la sección **Metas** te deja fijar un objetivo y ver su avance con una barra. El avance se mide con una bolsa de ahorro o apartado, con una inversión (por ejemplo, el retiro) o con tu **colchón**, en meses de gasto (por ejemplo, 6 meses de fondo de emergencia). Puedes medir la meta en pesos o en **meses de ingreso** (por ejemplo, 120 meses para el retiro, que son 10 años de tu ingreso promedio). Si la pones en pesos y fijas fecha límite, la app calcula cuánto aportar al mes. Las metas también salen en el Resumen.
+
 ### 8. Patrimonio neto
 
 El número grande y metálico en la parte superior es tu **patrimonio neto**: efectivo, inversiones y bienes, menos las deudas. Su color indica qué tan sana va tu situación:
@@ -193,7 +202,27 @@ En **Bienes** puedes sumar a mano lo que tienes (casa, coche, equipo…) para qu
 > 📸 **foto_13**: el número de patrimonio en la parte superior (si puedes, uno en oro y otro en otro color).
 > 📸 **foto_14**: el diálogo de desglose con la gráfica.
 
-### 9. Reportes y calendario
+### 9. Resumen del mes
+
+El botón **Resumen**, arriba junto al engrane, abre una carátula del mes que elijas: ingreso, gasto, cuotas de préstamos y MSI, saldo del mes, colchón y liquidez menos deuda. Debajo trae la gráfica de ingreso contra gasto de 6 meses, tus mayores gastos con su comparación, los topes y lo que viene en los próximos 30 días.
+
+**Diagnóstico.** El Resumen incluye una lectura de tus fortalezas y puntos por mejorar, con semáforo, a partir del promedio de tus últimos 3 meses completos. Si algo está en rojo, aparece un aviso en la pantalla principal. Son referencias generales, no un consejo financiero:
+
+| Indicador | Verde | Regular | Por mejorar |
+|-----------|-------|---------|-------------|
+| Tasa de ahorro | meta de ahorro (20% por defecto) o más | mitad de la meta o más | menos |
+| Deuda contra ingreso | dentro del tope (30% por defecto) | hasta 30% por encima del tope | más |
+| Colchón | 3 meses o más (editable) | de la mitad a la referencia | menos de la mitad |
+| Uso de tarjetas | hasta 30% (editable) | hasta el doble | más |
+| Gastos fijos contra ingreso | hasta 35% (editable) | hasta 30% por encima | más |
+| MSI contra ingreso | hasta 10% (editable) | hasta 50% por encima | más |
+| Tendencia del gasto | igual o menos | hasta 10% más | más de 10% más |
+
+Todos los topes y umbrales se configuran en ⚙ → Topes y umbrales. El indicador de MSI solo aparece si tienes compras a meses.
+
+El Resumen también trae **Lo que te cuestan las deudas**: los intereses pagados en el año, los cargos extra y gastos financieros, y los intereses que aún te faltan por pagar.
+
+### 10. Reportes y calendario
 
 Desde el menú ⚙:
 
@@ -201,7 +230,7 @@ Desde el menú ⚙:
 - **Reportes:** ingreso contra gasto por mes (gráfica y tabla con total y promedio), gastos por categoría con porcentaje (año completo o un mes) y una tabla de detalle por mes.
 - **Calendario de pagos:** vista mensual con tus pagos, cobros, fechas de corte y límite de pago de tarjetas, y el total del mes.
 
-### 10. El menú ⚙
+### 11. El menú ⚙
 
 <p align="center">
   <img src="./shoots/foto_15.jpg" alt="Menú de ajustes" width="320">
@@ -216,7 +245,7 @@ Desde el menú ⚙:
 | Conceptos (categorías) | Administra tus categorías |
 | Reportes | Ingreso contra gasto y gastos por categoría |
 | Calendario de pagos | Pagos, cobros y fechas de tarjeta por mes |
-| Topes del mes | Tope de deuda y meta de ahorro como % del ingreso |
+| Topes y umbrales | Tope de deuda, meta de ahorro y umbrales del diagnóstico |
 | Compromisos: próximos N días | Cambia entre 7, 15 y 30 días |
 | Poner / Cambiar / Quitar PIN | Administra el PIN de acceso |
 | Bloquear ahora | Vuelve a pedir el PIN al momento |
