@@ -113,14 +113,17 @@ Cada concepto de tipo **ahorro** o **apartado** funciona como una **bolsa con su
 > 📸 **foto_7**: el diálogo de desglose de ahorro y apartados.
 > 📸 **foto_8**: un gasto con «Pagar desde» y el aviso cuando la bolsa no alcanza.
 
-### 5. Deudas y gastos recurrentes
+### 5. Pagos: préstamos, MSI, tarjetas y recurrentes
 
-En la pestaña **Deudas** puedes llevar:
+En la pestaña **Pagos** puedes llevar:
 
 - **Préstamos** con dos métodos de cálculo:
   - *Francés*: cuota fija con tasa de interés anual.
   - *Fijo*: un interés fijo sobre el total.
+- **Compras a meses sin intereses (MSI):** un préstamo con tasa 0, que puedes ligar a una tarjeta.
 - **Gastos recurrentes** (renta, suscripciones, servicios…), con su frecuencia.
+- **Ingresos recurrentes** (sueldo semanal, mesada, aguinaldo). Aparecen como «por cobrar» y, al marcarlos cobrados, se registran como ingreso.
+- **Tarjetas de crédito:** línea, día de corte y día límite de pago. Muestran tu crédito disponible, lo que debes y cuánto pagar antes de la fecha límite. Puedes abonar y cargar compras normales.
 
 Cada deuda muestra su **calendario de pagos**, cuánto has pagado y cuánto falta. Marca cada pago como **pagado** con un toque.
 
@@ -129,7 +132,8 @@ Opciones útiles:
 - **Registrar el pago como gasto** de forma automática en la tabla y concepto que elijas.
 - **Pagar desde** una bolsa (por ejemplo, la renta desde «Apartado renta»).
 - **Abonos extra** a un préstamo, para *acortar el plazo* o *bajar la cuota*. La app recalcula el calendario.
-- Deshacer un pago también quita el gasto que generó.
+- **Al marcar un pago, la app pregunta el monto.** En recurrentes (luz, agua…) lo recuerda del mes anterior y lo puedes cambiar. Además hay un campo de **cargo extra** (recargo por retraso, comisión): se registra como gasto en «Gastos financieros» y no baja la deuda.
+- Deshacer un pago también quita el gasto que generó, con su cargo extra.
 
 <p align="center">
   <img src="./shoots/foto_9.jpg" alt="Lista de deudas" width="480">
@@ -154,6 +158,7 @@ La barra **«Pendiente de pagar»** suma lo que vence en los próximos días (7,
 En la pestaña **Inversiones** registras cada inversión con sus aportaciones y retiros, y escribes el **valor actual** cuando quieras actualizarlo. La app calcula:
 
 - Ganancia y rendimiento.
+- **Historial de valor:** cada vez que actualizas el valor se guarda con su fecha. Ves la gráfica y la ganancia entre registros, descontando lo que aportaste o retiraste en ese lapso.
 - **Rendimiento real**, descontando la inflación.
 - **Proyección** a varios años con tres escenarios, aportación mensual y gráfica.
 
@@ -176,6 +181,8 @@ El número grande y metálico en la parte superior es tu **patrimonio neto**: ef
 
 Tócalo para ver el **desglose** y la gráfica de su evolución mes a mes (nominal y real). Con poco historial, la app avisa que el color aún no es concluyente.
 
+En **Me deben y dinero de terceros** (pestaña Inversiones) registras lo que te deben (suma al patrimonio) y el dinero ajeno que tienes guardado (se resta). El desglose también muestra cuántos meses de gasto y de ingreso cubre tu colchón.
+
 En **Bienes** puedes sumar a mano lo que tienes (casa, coche, equipo…) para que cuente en el patrimonio.
 
 <p align="center">
@@ -186,7 +193,15 @@ En **Bienes** puedes sumar a mano lo que tienes (casa, coche, equipo…) para qu
 > 📸 **foto_13**: el número de patrimonio en la parte superior (si puedes, uno en oro y otro en otro color).
 > 📸 **foto_14**: el diálogo de desglose con la gráfica.
 
-### 9. El menú ⚙
+### 9. Reportes y calendario
+
+Desde el menú ⚙:
+
+- **Dónde más gastas:** en Movimientos aparece una tarjeta con tus 3 categorías de mayor gasto del mes, su porcentaje y cuánto subieron o bajaron contra el mes anterior.
+- **Reportes:** ingreso contra gasto por mes (gráfica y tabla con total y promedio), gastos por categoría con porcentaje (año completo o un mes) y una tabla de detalle por mes.
+- **Calendario de pagos:** vista mensual con tus pagos, cobros, fechas de corte y límite de pago de tarjetas, y el total del mes.
+
+### 10. El menú ⚙
 
 <p align="center">
   <img src="./shoots/foto_15.jpg" alt="Menú de ajustes" width="320">
@@ -198,10 +213,14 @@ En **Bienes** puedes sumar a mano lo que tienes (casa, coche, equipo…) para qu
 |--------|----------|
 | Pantalla completa | Alterna el modo de pantalla completa |
 | Modo claro / oscuro | Cambia el tema |
-| Conceptos | Administra tus categorías |
+| Conceptos (categorías) | Administra tus categorías |
+| Reportes | Ingreso contra gasto y gastos por categoría |
+| Calendario de pagos | Pagos, cobros y fechas de tarjeta por mes |
+| Topes del mes | Tope de deuda y meta de ahorro como % del ingreso |
 | Compromisos: próximos N días | Cambia entre 7, 15 y 30 días |
 | Poner / Cambiar / Quitar PIN | Administra el PIN de acceso |
 | Bloquear ahora | Vuelve a pedir el PIN al momento |
+| Exportar a Excel (CSV) | Descarga los movimientos de todas las tablas (sin cifrar) |
 | Crear respaldo | Descarga un archivo `.json` (cifrado si hay PIN) |
 | Restaurar respaldo | Reemplaza los datos con los de un respaldo |
 
