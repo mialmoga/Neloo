@@ -127,7 +127,11 @@ En la pestaña **Pagos** puedes llevar:
 - **Compras a meses sin intereses (MSI):** un préstamo con tasa 0, que puedes ligar a una tarjeta.
 - **Gastos recurrentes** (renta, suscripciones, servicios…), con su frecuencia.
 - **Ingresos recurrentes** (sueldo semanal, mesada, aguinaldo). Aparecen como «por cobrar» y, al marcarlos cobrados, se registran como ingreso.
-- **Tarjetas de crédito:** línea, día de corte y día límite de pago. Muestran tu crédito disponible, lo que debes y cuánto pagar antes de la fecha límite. Puedes abonar y cargar compras normales. El botón **Pagar tarjeta** liquida de un jalón las cuotas de MSI que vencen antes de la fecha límite más los cargos sin MSI, y registra un solo gasto. Si después deshaces una cuota, la app resta su monto de ese gasto.
+- **Tarjetas de crédito:** línea, día de corte y día límite de pago. Muestran tu crédito disponible, lo que debes y cuánto pagar antes de la fecha límite.
+  - **Compras normales:** captúralas con **Cargar** (o en un movimiento, con «Pagar con → Tarjeta»). Cuentan como gasto en su categoría el día de la compra y todavía no bajan tu disponible.
+  - **Pagar tarjeta:** liquida las cuotas de MSI que vencen antes de la fecha límite (cada una en su concepto) y lo que elijas de los cargos sin MSI. Puedes anotar intereses o recargos, la fecha y pagar desde una bolsa. El pago baja tu disponible y no se cuenta dos veces como gasto.
+  - **Saldo anterior:** lo que ya debías antes de usar la app. Al pagarlo se registra como «Deudas».
+- **¿Me conviene?:** antes de comprar a meses o pedir un préstamo, muestra la cuota, los intereses y cómo quedan tu flujo, tus topes y tu colchón. No guarda nada.
 
 Cada deuda muestra su **calendario de pagos**, cuánto has pagado y cuánto falta. Marca cada pago como **pagado** con un toque.
 
@@ -176,6 +180,15 @@ En la pestaña **Inversiones** registras cada inversión con sus aportaciones y 
 ### 7.1 Metas
 
 En la pestaña **Inversiones**, la sección **Metas** te deja fijar un objetivo y ver su avance con una barra. El avance se mide con una bolsa de ahorro o apartado, con una inversión (por ejemplo, el retiro) o con tu **colchón**, en meses de gasto (por ejemplo, 6 meses de fondo de emergencia). Puedes medir la meta en pesos o en **meses de ingreso** (por ejemplo, 120 meses para el retiro, que son 10 años de tu ingreso promedio). Si la pones en pesos y fijas fecha límite, la app calcula cuánto aportar al mes. Las metas también salen en el Resumen.
+
+Al borrar un movimiento que pertenece a un pago, ese pago se desmarca y vuelve a aparecer pendiente. Al pagar o cobrar puedes cambiar la fecha.
+
+La app te recuerda hacer un respaldo si pasan 7 días sin uno.
+
+- **Buscar y filtrar:** busca por nota, concepto, tarjeta o monto, o filtra por concepto. Respeta el mes elegido.
+- **Repetir:** abre un movimiento y toca **Repetir** para crear otro igual con la fecha de hoy.
+- **Conciliar saldo** (⚙): escribe cuánto dinero hay en realidad y la app registra la diferencia como un ajuste, que no cuenta como ingreso ni gasto.
+- **Cierre de mes** (Resumen → Cierre de mes): compara con el mes anterior, muestra qué subió y qué mejoró y propone qué revisar. Se puede imprimir o guardar en PDF.
 
 ### 8. Patrimonio neto
 
